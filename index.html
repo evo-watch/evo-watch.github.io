@@ -123,16 +123,12 @@ h2{margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;
 .cite{font-size:13px;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--line);color:var(--mut);overflow-wrap:anywhere}
 .todo{font-size:13.5px;margin-top:8px;color:var(--mut)} .todo b{color:var(--ink)}
 a{color:var(--ink);text-decoration-color:var(--t2)}
-.next{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}
-.nx{border:1.5px dashed var(--line);border-radius:14px;padding:10px 14px;font-size:13.5px} .nx b{display:block} .nx span{display:block;color:var(--mut);font-size:12.5px;overflow-wrap:anywhere}
 .srcs{display:grid;gap:8px}
 .src{display:grid;grid-template-columns:minmax(190px,250px) 1fr;gap:6px 18px;align-items:start;padding:10px 12px;border-radius:14px;border:1.5px solid var(--line);background:linear-gradient(var(--card1),var(--card2))}
 .sb{border:1.5px solid var(--line);background:var(--card1);color:var(--ink);border-radius:12px;padding:5px 11px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-align:left}
 .sb.sel{border-color:var(--t1);background:var(--t1);color:var(--bg1)}
 .src .sub{display:block;color:var(--mut);font-size:12.5px;margin-top:5px}
 .src .ct{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
-.about{color:var(--mut);font-size:13.5px;max-width:92ch}
-.about p{margin:0 0 8px}
 @media (max-width:640px){.src{grid-template-columns:1fr}.bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}.bar::-webkit-scrollbar{display:none}.chip{flex:none}.row{grid-template-columns:1fr}.title{padding:9px 12px}.title h1{font-size:20px}.hintbar{display:none}.paper{padding:14px}}
 @media (prefers-reduced-motion:reduce){.pin .halo,.ser,.clab{transition:none}}
 </style>
@@ -151,14 +147,7 @@ a{color:var(--ink);text-decoration-color:var(--t2)}
 
   <section><h2>Sampling by latitude and year</h2><p class="cap">One line per population, at its latitude, from the first to the last year it was sampled. Each bubble is one sampled year and its area is the number of plants. Click a bubble to open the population and its collection.</p><div class="chart" id="chart"><div class="clg" id="clg"></div><svg id="ch" role="img" aria-label="Chart of the sampled years of every population, by latitude"></svg><div class="ctip" id="ctip" hidden></div></div><div class="papers" id="papers"></div></section>
   <section><h2>Collections and sources</h2><p class="cap">Every position, year and count on this page comes from these papers, data deposits and stock lists. Choose a collection to see it on the map, with its populations and notes.</p><div class="srcs" id="srcs"></div></section>
-  <section><h2>Next to add: other species</h2><div class="next" id="next"></div></section>
-  <section><h2>About</h2><div class="about">
-    <p>evo-watch is an index of wild plant populations that were sampled in more than one year, and of dense single-year collections that a later sample could be compared with. It starts with <i>Arabidopsis thaliana</i>: <span id="cnt"></span>.</p>
-    <p>Positions, years and numbers of plants are taken from the sources listed above. The notes of each collection say where a value is uncertain or where two sources disagree.</p>
-    <p>Tables: <a href="data/populations.tsv">populations.tsv</a> (one row per population) and <a href="data/collections.tsv">collections.tsv</a> (one row per collection). Corrections and additions: <a href="https://github.com/evo-watch/evo-watch.github.io/issues">https://github.com/evo-watch/evo-watch.github.io/issues</a></p>
-    <p>Coastlines and borders from Natural Earth. Drawn with D3. Updated 17 December 2026.</p>
-  </div></section>
-  <noscript><p class="cap">This page needs JavaScript to draw the map and the chart. The populations are also in <a href="data/populations.tsv">data/populations.tsv</a>.</p></noscript>
+  <noscript><p class="cap">This page needs JavaScript to draw the map and the chart.</p></noscript>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js" integrity="sha512-M7nHCiNUOwFt6Us3r8alutZLm9qMt4s9951uo8jqO4UwJ1hziseL6O3ndFyigx6+LREfZqnhHxYjKRJ8ZQ69DQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
@@ -361,12 +350,6 @@ const P_ADD=[
 {"id": "no-lau", "code": "Lau", "paper": "falahati2014", "ll": [10.0813, 63.4078], "name": "Lauset", "place": "Central Norway", "gacc": "within about 100 m, if Lau is Lauset", "gsrc": "Lundemo 2010, doctoral thesis: GPS point of the population at Lauset, Trondheim; matched to the code Lau by name", "years": [[2006, 0], [2007, 0], [2008, 0], [2009, 0]], "n": [["above-ground cohorts", "4"], ["seed-bank cohorts", "2"], ["distinct genotypes, all years", "5"]], "data": [["mic", "82 SNPs"]], "note": "Above-ground plants genotyped in 2006–2009; soil seed bank in 2008 and 2009."}
 ];
 PAPERS.push(...PAPERS_ADD);P.push(...P_ADD);
-const NEXT=[
-["Ammiad wild emmer wheat, Israel","9 years across 36 years (1984–2020), 832 plants with GPS and microhabitat, 5,196 SNPs","Dahan-Meir et al. 2024","10.1111/mec.17512"],
-["Vall de Ribès snapdragon, Pyrenees","11 consecutive years, 22,353 plants, 91 SNPs including the flower-colour locus","Surendranadh et al. 2022","10.1093/genetics/iyac083"],
-["Mimulus cardinalis, 12 populations","2010–2016 through a drought, 2.2 M SNPs, individual WGS aggregated by population-year","Anstett et al. 2026","10.1126/science.adu0995"],
-["Mimulus guttatus, Iron Mountain","11 timepoints 1998–2021, 1.86 M SNPs from pooled sequencing. Raw reads in SRA PRJNA910153 (1.16 TB)","Kelly 2022","10.1002/evl3.308"],
-];
 const $=id=>document.getElementById(id), pap=id=>PAPERS.find(p=>p.id===id), pop=id=>P.find(p=>p.id===id);
 const L110={land:topojson.feature(T110,T110.objects.land),brd:topojson.mesh(T110,T110.objects.countries,(a,b)=>a!==b)};
 const L50={land:topojson.feature(T50,T50.objects.land),brd:topojson.mesh(T50,T50.objects.countries,(a,b)=>a!==b)};
@@ -584,7 +567,6 @@ function renderSources(){
     return `<div class="src"><div><button class="sb" data-p="${pp.id}">${pp.short}</button><span class="sub">${q.length} ${q.length>1?'populations':'population'}${ys.length?` · ${a===b?a:a+'–'+b}`:''}</span></div>
       <div class="ct">${pp.cite} (<a href="https://doi.org/${pp.doi}" target="_blank" rel="noopener">https://doi.org/${pp.doi}</a>)${pp.data.map(d=>`<br>${d[0]} (<a href="${durl(d[1])}" target="_blank" rel="noopener">${durl(d[1])}</a>)`).join('')}</div></div>`}).join('');
   $('srcs').querySelectorAll('.sb').forEach(b=>b.onclick=()=>{choosePaper(b.dataset.p);mapEl.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'})});
-  $('cnt').textContent=`${P.length} populations in ${PAPERS.length} collections`;
 }
 function syncSources(){document.querySelectorAll('#srcs .sb').forEach(b=>b.classList.toggle('sel',b.dataset.p===selP))}
 function renderBar(){
@@ -659,7 +641,6 @@ $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>{
 $('tip').addEventListener('pointerenter',()=>{tipOver=true;tipHold()});
 $('tip').addEventListener('pointerleave',()=>{tipOver=false;tipRelease()});
 $('reset').onclick=()=>choosePaper(null);
-$('next').innerHTML=NEXT.map(n=>`<div class="nx"><b>${n[0]}</b><span>${n[1]}</span><span>${n[2]} (<a href="https://doi.org/${n[3]}" target="_blank" rel="noopener">https://doi.org/${n[3]}</a>)</span></div>`).join('');
 P.forEach(p=>{p.tot=d3.sum(p.years,d=>d[1]);p.mx=Math.max(0,...p.years.map(d=>d[1]));p.big=p.mx>=BIG});size();buildPins();buildChart();renderSources();S=Object.assign({},home());renderAll();render();
 let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{size();sched()},100)}).observe(mapEl);
 let rc;new ResizeObserver(()=>{if(Math.abs(chEl.clientWidth-24-CW)<2)return;clearTimeout(rc);rc=setTimeout(buildChart,120)}).observe(chEl);

@@ -15,8 +15,6 @@ Page: https://evo-watch.github.io/
 
 Positions, years and numbers of plants come from the papers, supplements, data deposits and stock lists cited on the page and in `data/collections.tsv`. The notes of each collection say where a value is uncertain or where two sources disagree.
 
-Corrections and additions: please open an issue.
-
 ## Credits
 
 Coastlines and borders: Natural Earth (public domain), from the world-atlas package. Drawing: D3 and TopoJSON, loaded from cdnjs. Font: Figtree.
