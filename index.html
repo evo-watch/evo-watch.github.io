@@ -65,7 +65,19 @@ svg#ov{position:absolute;inset:0;pointer-events:none;overflow:visible}
 .chip[aria-pressed=true]{background:var(--t1);border-color:var(--t1);color:var(--bg1)}
 .chip svg .mk{fill:currentColor}
 button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-.hintbar{position:absolute;right:16px;top:98px;font-size:12px;color:var(--mut);background:var(--tipbg);border-radius:99px;padding:3px 10px;pointer-events:none}
+.flt{display:none;width:236px;background:var(--tipbg);border:1.5px solid var(--line);border-radius:14px;padding:10px 12px 9px;font-size:12.5px;color:var(--ink);text-align:left}
+.flt.open{display:block}
+.flt label{display:flex;justify-content:space-between;gap:8px;margin-top:7px}
+.flt label:first-child{margin-top:0}
+.flt label b{font-weight:600}
+.flt input[type=range]{width:100%;margin:2px 0 0;accent-color:var(--t1)}
+.flt .ft{display:flex;justify-content:space-between;align-items:center;margin-top:8px;color:var(--mut)}
+.flt button{border:1.5px solid var(--line);background:none;color:var(--ink);font:inherit;font-size:12px;padding:2px 9px;border-radius:99px;cursor:pointer}
+.flt .pre{margin-top:4px}
+.map.fo .hintbar{display:none}
+#fbtn .n{display:none;margin-left:5px;font-size:11px;opacity:.8}
+#fbtn.on .n{display:inline}
+.hintbar{position:absolute;right:16px;top:178px;font-size:12px;color:var(--mut);background:var(--tipbg);border-radius:99px;padding:3px 10px;pointer-events:none}
 #tip{position:absolute;width:min(330px,calc(100% - 24px));padding:14px 16px 12px;border-radius:18px;background:var(--tipbg);border:1.5px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.18);pointer-events:auto;cursor:default;z-index:5}
 #tip h3{margin:0;font-size:15px;line-height:1.25} .where{color:var(--mut);font-size:12.5px;margin-top:1px}
 #tip a{pointer-events:auto}
@@ -139,7 +151,7 @@ a{color:var(--ink);text-decoration-color:var(--t2)}
     <canvas id="cv"></canvas>
     <svg id="ov"></svg>
     <div class="title"><h1>evo-watch</h1><p>Wild populations, sampled again and again. <i>Arabidopsis thaliana</i> first.</p><p class="lg"><span><svg width="21" height="21" viewBox="-10.5 -10.5 21 21" aria-hidden="true"><circle r="9.45"/></svg>40 or more plants in one year</span><span><svg width="12" height="12" viewBox="-6 -6 12 12" aria-hidden="true"><circle r="4.9"/></svg>fewer, or no count</span></p></div>
-    <div class="ctl"><div class="seg" id="mode"><button data-m="globe" aria-pressed="true">Globe</button><button data-m="flat" aria-pressed="false">Flat</button></div><div class="seg"><button id="reset" aria-pressed="false">Reset view</button></div></div>
+    <div class="ctl"><div class="seg" id="mode"><button data-m="globe" aria-pressed="true">Globe</button><button data-m="flat" aria-pressed="false">Flat</button></div><div class="seg"><button id="fbtn" aria-pressed="false" aria-expanded="false" aria-controls="flt" title="Filter sites by sample size and years">Filter<span class="n" id="fn"></span></button></div><div class="flt" id="flt"><label for="fn1"><span>Min. plants counted</span><b id="fn1v">any</b></label><input type="range" id="fn1" min="0" max="100" step="1" value="0"><label for="ft1"><span>Min. years sampled</span><b id="ft1v">any</b></label><input type="range" id="ft1" min="0" max="6" step="1" value="0"><label for="fs1"><span>Count only years since</span><b id="fs1v">any</b></label><input type="range" id="fs1" min="1991" max="2026" step="1" value="1991"><div class="pre"><button id="f17" type="button">Since 2017</button></div><div class="ft"><span id="fct"></span><button id="fclr" type="button">Clear</button></div><div class="ft" style="margin-top:4px;font-size:11.5px">Plants and years are counted from the sampled years on the timeline. Sites with no known year are hidden while a filter is on.</div></div><div class="seg"><button id="relief" aria-pressed="true" title="Show or hide terrain shading">Relief</button></div><div class="seg"><button id="reset" aria-pressed="false">Reset view</button></div></div>
     <div id="tip" hidden></div>
     <div class="bar" id="bar"></div>
     <div class="hintbar">drag to move · scroll or pinch to zoom</div>
@@ -396,6 +408,50 @@ function size(){
   cv.width=W*dpr;cv.height=H*dpr;cv.style.width=W+'px';cv.style.height=H+'px';ov.attr('width',W).attr('height',H);fitBase();
 }
 function sched(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;render()})}
+/* ---------- relief: grey hillshade (Natural Earth shaded relief, 3072x1536 equirectangular, relief.jpg, 167 KB), reprojected per pixel ---------- */
+const REL={on:true,w:0,h:0,d:null,c:document.createElement('canvas')};
+(function(){const im=new Image(),off=()=>{REL.on=false;const b=$('relief');if(b)b.hidden=true};
+  im.onload=()=>{try{REL.w=im.naturalWidth;REL.h=im.naturalHeight;const c=document.createElement('canvas');c.width=REL.w;c.height=REL.h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+    const a=x.getImageData(0,0,REL.w,REL.h).data,d=new Uint8Array(REL.w*REL.h);for(let i=0;i<d.length;i++)d[i]=a[i*4];REL.d=d;sched()}catch(e){off()}};
+  im.onerror=off;im.src='relief.jpg'})();
+function relLut(){
+  const t=document.documentElement.getAttribute('data-theme'),dk=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches,
+    A=dk?.5:.6,B=dk?.3:.5,l=new Uint8ClampedArray(1024);
+  for(let v=0;v<256;v++){const s=(v-128)/128;l[v*4]=l[v*4+1]=l[v*4+2]=s<0?0:255;l[v*4+3]=255*(s<0?-s*A:s*B)}
+  return new Uint32Array(l.buffer);
+}
+function drawRelief(){
+  if(!REL.on||!REL.d)return;
+  const k=S.z>12?.6:.5,w=Math.max(2,Math.round(W*k)),h=Math.max(2,Math.round(H*k)),c=REL.c;
+  if(c.width!==w||c.height!==h){c.width=w;c.height=h}
+  const x=c.getContext('2d'),im=x.createImageData(w,h),o=new Uint32Array(im.data.buffer),L=relLut(),
+    d=REL.d,Wd=REL.w,Hd=REL.h,sx=W/w,sy=H/h,PI=Math.PI,
+    at=(lon,lat)=>{let u=(lon/(2*PI)+.5)*Wd-.5,v=(.5-lat/PI)*Hd-.5;
+      let i0=Math.floor(u),j0=Math.floor(v);const fu=u-i0,fv=v-j0;
+      i0=((i0%Wd)+Wd)%Wd;let i1=i0+1;if(i1>=Wd)i1=0;
+      let j1=j0+1;if(j0<0)j0=0;if(j1<0)j1=0;if(j0>=Hd)j0=Hd-1;if(j1>=Hd)j1=Hd-1;
+      const a=d[j0*Wd+i0],b=d[j0*Wd+i1],e=d[j1*Wd+i0],f=d[j1*Wd+i1];
+      return (a+(b-a)*fu+(e-a+(a-b-e+f)*fu)*fv+.5)|0};
+  if(mode==='globe'){
+    const R=Rg()*S.z,l0=S.c[0]*PI/180,p0=S.c[1]*PI/180,cl=Math.cos(l0),sl=Math.sin(l0),cp=Math.cos(p0),sp=Math.sin(p0),
+      ex=-sl,ey=cl,nx=-sp*cl,ny=-sp*sl,nz=cp,cx=cp*cl,cy=cp*sl,cz=sp;
+    for(let j=0;j<h;j++){const y=(H/2-(j+.5)*sy)/R;
+      for(let i=0;i<w;i++){const xx=((i+.5)*sx-W/2)/R,r2=xx*xx+y*y;if(r2>=1)continue;const z=Math.sqrt(1-r2);
+        o[j*w+i]=L[at(Math.atan2(xx*ey+y*ny+z*cy,xx*ex+y*nx+z*cx),Math.asin(Math.max(-1,Math.min(1,y*nz+z*cz))))]}}
+  }else{
+    /* Natural Earth 1 inverse: rows are independent, so solve latitude once per row (Newton), then longitude is linear in x. */
+    const k=s0*S.z,u=d3.geoNaturalEarth1().scale(k).translate([0,0])(S.c),tx=W/2-u[0],ty=H/2-u[1],ymax=1.007226*PI/2+.015085*Math.pow(PI/2,3)-.044475*Math.pow(PI/2,7)+.028874*Math.pow(PI/2,9)-.005916*Math.pow(PI/2,11);
+    for(let j=0;j<h;j++){const Y=(ty-(j+.5)*sy)/k;if(Math.abs(Y)>=ymax)continue;
+      let p=Y/1.007226;
+      for(let n=0;n<6;n++){const q=p*p,q3=q*q*q,f=p*(1.007226+q*(.015085+q*q*(-.044475+.028874*q-.005916*q*q)))-Y,
+        fp=1.007226+3*.015085*q+7*-.044475*q3+9*.028874*q3*q+11*-.005916*q3*q*q;p-=f/fp}
+      p=Math.max(-PI/2,Math.min(PI/2,p));
+      const q=p*p,q2=q*q,A=.8707-.131979*q+q2*(-.013791+q2*(.003971*q-.001529*q2));
+      for(let i=0;i<w;i++){const lon=(((i+.5)*sx-tx)/k)/A;if(lon<=-PI||lon>=PI)continue;o[j*w+i]=L[at(lon,p)]}}
+  }
+  x.putImageData(im,0,0);
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(c,0,0,W,H);
+}
 function render(){
   proj=mk(mode,S.z,S.c);
   const path=d3.geoPath(proj,ctx), D=S.z>6?L50:L110;
@@ -406,8 +462,9 @@ function render(){
   ctx.save();ctx.beginPath();path(SPH);ctx.clip();
   ctx.beginPath();path(grat);ctx.strokeStyle=css('--grat');ctx.lineWidth=1;ctx.stroke();
   ctx.beginPath();path(D.land);ctx.fillStyle=css('--land');ctx.fill();
+  if(REL.on&&REL.d){ctx.save();ctx.beginPath();path(D.land);ctx.clip();drawRelief();ctx.restore()}
   ctx.beginPath();path(D.brd);ctx.strokeStyle=css('--border');ctx.lineWidth=.8;ctx.stroke();
-  P.filter(p=>p.region).forEach(p=>{
+  P.filter(p=>p.region&&ok(p)).forEach(p=>{
     ctx.beginPath();path(d3.geoCircle().center(p.ll).radius(p.region)());
     ctx.fillStyle=css(pap(p.paper).tone);ctx.globalAlpha=dim(p)?.05:.14;ctx.fill();ctx.globalAlpha=dim(p)?.3:1;
     ctx.setLineDash([6,6]);ctx.lineWidth=1.5;ctx.strokeStyle=css(pap(p.paper).tone);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
@@ -418,11 +475,18 @@ function render(){
   placePins();
 }
 const dim=p=>{const a=hp||selP;return a&&p.paper!==a};
+/* Site filter. n: min plants counted, t: min sampled years, s: count only years from s on. A site with no known year fails any active filter. */
+const F={n:0,t:0,s:1991}, ok=p=>p.ok!==false;
+function passF(p){
+  if(!(F.n||F.t||F.s>1991))return true;
+  const ys=p.years.filter(d=>d[0]>=F.s);
+  return ys.length>=Math.max(F.t,1)&&d3.sum(ys,d=>d[1])>=F.n;
+}
 function placePins(){
   const vis=[];
   ov.selectAll('g.pin').each(function(p){
     const xy=proj(p.ll), e=d3.select(this);
-    if(!xy||(mode=='globe'&&d3.geoDistance(p.ll,S.c)>Math.PI/2-.02)||xy[0]<-30||xy[0]>W+30||xy[1]<-30||xy[1]>H+30){e.style('display','none');return}
+    if(!ok(p)||!xy||(mode=='globe'&&d3.geoDistance(p.ll,S.c)>Math.PI/2-.02)||xy[0]<-30||xy[0]>W+30||xy[1]<-30||xy[1]>H+30){e.style('display','none');return}
     e.style('display',null).attr('transform',`translate(${xy[0]},${xy[1]})`).classed('dim',!!dim(p)).classed('sel',p.id===selPop);
     vis.push({p,xy,e});
   });
@@ -456,10 +520,10 @@ let CW=0,CHh=0,pts=[],ckey=null,chot=null;
 const NA=p=>p.ll[0]<-30, last=a=>a[a.length-1];
 function buildChart(){
   CW=Math.max(280,chEl.clientWidth-24);const nar=CW<620;CHh=nar?460:620;
-  const m={l:nar?40:50,r:nar?10:16,t:14,b:30}, ser=P.filter(p=>p.years.length).sort((a,b)=>b.mx-a.mx);
-  const X=d3.scaleLinear().domain([d3.min(ser,p=>p.years[0][0])-1.5,2028]).range([m.l,CW-m.r]);
-  const Y=d3.scaleLinear().domain([d3.min(ser,p=>p.ll[1])-1.6,d3.max(ser,p=>p.ll[1])+1.6]).range([CHh-m.b,m.t]);
-  const R=d3.scaleSqrt().domain([0,d3.max(ser,p=>p.mx)]).range([0,nar?13:17]), rb=n=>n?Math.max(2.2,R(n)):3.2;
+  const m={l:nar?40:50,r:nar?10:16,t:14,b:30}, all=P.filter(p=>p.years.length).sort((a,b)=>b.mx-a.mx), ser=all.filter(ok);
+  const X=d3.scaleLinear().domain([d3.min(all,p=>p.years[0][0])-1.5,2028]).range([m.l,CW-m.r]);
+  const Y=d3.scaleLinear().domain([d3.min(all,p=>p.ll[1])-1.6,d3.max(all,p=>p.ll[1])+1.6]).range([CHh-m.b,m.t]);
+  const R=d3.scaleSqrt().domain([0,d3.max(all,p=>p.mx)]).range([0,nar?13:17]), rb=n=>n?Math.max(2.2,R(n)):3.2;
   ch.attr('viewBox',`0 0 ${CW} ${CHh}`).attr('height',CHh).selectAll('*').remove();
   const ax=ch.append('g').attr('class','cax');
   for(let v=35;v<=70;v+=5){if(v<Y.domain()[0]||v>Y.domain()[1])continue;
@@ -488,7 +552,7 @@ function buildChart(){
       used.push(b);lg.append('text').datum(pp).attr('class','clab').attr('x',x).attr('y',y+4).attr('text-anchor',an).text(pp.short);break;
     }
   });
-  const skip=P.length-ser.length, sw=(r,c)=>`<svg width="${2*r+3}" height="${2*r+3}" viewBox="${-r-1.5} ${-r-1.5} ${2*r+3} ${2*r+3}" aria-hidden="true"><circle r="${r}"${c?` class="${c}"`:''}/></svg>`;
+  const skip=P.length-all.length, sw=(r,c)=>`<svg width="${2*r+3}" height="${2*r+3}" viewBox="${-r-1.5} ${-r-1.5} ${2*r+3} ${2*r+3}" aria-hidden="true"><circle r="${r}"${c?` class="${c}"`:''}/></svg>`;
   $('clg').innerHTML=`<span>${sw(6)}Europe</span><span>${sw(6,'na')}North America</span><span>Plants in one year:</span>`
     +[10,40,100,400].map(n=>`<span>${sw(+rb(n).toFixed(1))}${n}</span>`).join('')
     +`<span><svg width="9" height="13" viewBox="0 0 9 13" aria-hidden="true"><path class="nc" d="M4.5,2V11"/></svg>sampled, no count</span>`+(skip?`<span>${skip} populations without a known year are not drawn</span>`:'');
@@ -605,7 +669,7 @@ function zoomAt(f,px,py){
   showTip(pop(selPop));sched();
 }
 mapEl.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.chip,.seg,#tip'))return;
+  if(e.target.closest('.chip,.seg,.flt,#tip'))return;
   ptr.set(e.pointerId,[e.clientX,e.clientY]);moved=0;
   if(ptr.size==2){const a=[...ptr.values()];pinch0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);z0=S.z;try{mapEl.setPointerCapture(e.pointerId)}catch(_){}capt=true}
 });
@@ -622,15 +686,15 @@ const up=e=>{ptr.delete(e.pointerId);if(!ptr.size){capt=false;mapEl.classList.re
 mapEl.addEventListener('pointerup',up);mapEl.addEventListener('pointercancel',up);
 mapEl.addEventListener('wheel',e=>{e.preventDefault();const r=mapEl.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0018)),e.clientX-r.left,e.clientY-r.top)},{passive:false});
 mapEl.addEventListener('click',e=>{
-  if(moved>5||e.target.closest('.pin,.chip,.seg,#tip'))return;
+  if(moved>5||e.target.closest('.pin,.chip,.seg,.flt,#tip'))return;
   const r=mapEl.getBoundingClientRect(),g=proj.invert([e.clientX-r.left,e.clientY-r.top]);
-  if(g){const q=P.find(p=>p.region&&d3.geoDistance(g,p.ll)<p.region*Math.PI/180);if(q){choosePop(q.id);return}}
+  if(g){const q=P.find(p=>p.region&&ok(p)&&d3.geoDistance(g,p.ll)<p.region*Math.PI/180);if(q){choosePop(q.id);return}}
   if(selP||selPop)choosePaper(null);
 });
 mapEl.addEventListener('pointermove',e=>{
   if(capt||e.pointerType=='touch')return;
   const over=e.target.closest('.pin,#tip'),r=mapEl.getBoundingClientRect(),g=!over&&proj&&proj.invert([e.clientX-r.left,e.clientY-r.top]);
-  const q=g&&P.find(p=>p.region&&d3.geoDistance(g,p.ll)<p.region*Math.PI/180);
+  const q=g&&P.find(p=>p.region&&ok(p)&&d3.geoDistance(g,p.ll)<p.region*Math.PI/180);
   if(q){if(rq!==q){rq=q;tipHold();hp=q.paper;showTip(q);sched()}}else if(rq){rq=null;if(!over)tipRelease()}
 });
 $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>{
@@ -641,7 +705,23 @@ $('mode').querySelectorAll('button').forEach(b=>b.onclick=()=>{
 $('tip').addEventListener('pointerenter',()=>{tipOver=true;tipHold()});
 $('tip').addEventListener('pointerleave',()=>{tipOver=false;tipRelease()});
 $('reset').onclick=()=>choosePaper(null);
-P.forEach(p=>{p.tot=d3.sum(p.years,d=>d[1]);p.mx=Math.max(0,...p.years.map(d=>d[1]));p.big=p.mx>=BIG});size();buildPins();buildChart();renderSources();S=Object.assign({},home());renderAll();render();
+function applyF(){
+  const act=!!(F.n||F.t||F.s>1991);
+  P.forEach(p=>{p.ok=passF(p)});
+  const k=P.filter(ok).length;
+  $('fn1v').textContent=F.n?'≥ '+F.n:'any';$('ft1v').textContent=F.t?'≥ '+F.t:'any';$('fs1v').textContent=F.s>1991?F.s:'any';
+  $('fct').innerHTML=`<span><b style="color:var(--ink)">${k}</b> of ${P.length} sites</span>`;
+  $('fn').textContent=act?k:'';$('fbtn').classList.toggle('on',act);
+  $('f17').setAttribute('aria-pressed',F.s===2017);
+  const sp=selPop&&pop(selPop);if(sp&&!ok(sp)){selPop=null;showTip(null);renderAll()}
+  buildChart();sched();
+}
+$('fbtn').onclick=()=>{const o=!$('flt').classList.contains('open');$('flt').classList.toggle('open',o);$('map').classList.toggle('fo',o);$('fbtn').setAttribute('aria-expanded',o);$('fbtn').setAttribute('aria-pressed',o)};
+[['fn1','n'],['ft1','t'],['fs1','s']].forEach(([id,k])=>$(id).oninput=e=>{F[k]=+e.target.value;applyF()});
+$('f17').onclick=()=>{F.s=F.s===2017?1991:2017;$('fs1').value=F.s;applyF()};
+$('fclr').onclick=()=>{F.n=F.t=0;F.s=1991;$('fn1').value=0;$('ft1').value=0;$('fs1').value=1991;applyF()};
+$('relief').onclick=()=>{REL.on=!REL.on;$('relief').setAttribute('aria-pressed',REL.on);sched()};
+P.forEach(p=>{p.tot=d3.sum(p.years,d=>d[1]);p.mx=Math.max(0,...p.years.map(d=>d[1]));p.big=p.mx>=BIG});$('fn1').max=Math.ceil(Math.max(...P.map(p=>p.tot))/10)*10;$('ft1').max=Math.max(...P.map(p=>p.years.length));applyF();size();buildPins();buildChart();renderSources();S=Object.assign({},home());renderAll();render();
 let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{size();sched()},100)}).observe(mapEl);
 let rc;new ResizeObserver(()=>{if(Math.abs(chEl.clientWidth-24-CW)<2)return;clearTimeout(rc);rc=setTimeout(buildChart,120)}).observe(chEl);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>sched());
